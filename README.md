@@ -2,6 +2,10 @@
 
 Automated setup scripts for Windows and Linux machines including Raspberry Pi and WSL.
 
+**Note:** These scripts are intended for personal use and assume manual execution by the user. Run at your own risk.
+
+Copyright © 2024. All rights reserved.
+
 ## Windows
 
 ```powershell

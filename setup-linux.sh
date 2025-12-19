@@ -84,10 +84,14 @@ print_status "System updated successfully"
 
 # Step 2: Install essential tools
 print_info "\nStep 2: Installing essential tools..."
-ESSENTIAL_TOOLS="curl tmux htop gtypist vim"
+ESSENTIAL_TOOLS="curl tmux htop gtypist vim bc"
 print_warning "Installing essential tools: $ESSENTIAL_TOOLS"
-sudo apt-get install -y $ESSENTIAL_TOOLS
-print_status "Essential tools installed"
+if sudo apt-get install -y $ESSENTIAL_TOOLS; then
+    print_status "Essential tools installed"
+else
+    print_error "Failed to install essential tools"
+    exit 1
+fi
 
 # Step 3: Generate SSH Key
 print_info "\nStep 3: Setting up SSH key..."
@@ -202,8 +206,11 @@ if (( $(echo "$TOTAL_RAM >= 4" | bc -l) )); then
         sudo sh -c 'echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" > /etc/apt/sources.list.d/vscode.list'
         rm -f packages.microsoft.gpg
         sudo apt-get update -y
-        sudo apt-get install -y code
-        print_status "Visual Studio Code installed"
+        if sudo apt-get install -y code; then
+            print_status "Visual Studio Code installed"
+        else
+            print_error "Failed to install Visual Studio Code"
+        fi
     fi
     
     # Install VS Code extensions
@@ -237,21 +244,24 @@ if (( $(echo "$TOTAL_RAM >= 4" | bc -l) )); then
         print_status "GitHub CLI already installed"
     else
         print_warning "Installing GitHub CLI..."
-        
+
         # Remove any existing repository configuration to avoid conflicts
         sudo rm -f /etc/apt/sources.list.d/github-cli.list
-        
+
         # Download and install the keyring
         curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg 2>/dev/null
         sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
-        
+
         # Add the repository with signed-by option
         echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-        
+
         # Update and install
         sudo apt-get update -y
-        sudo apt-get install -y gh
-        print_status "GitHub CLI installed"
+        if sudo apt-get install -y gh; then
+            print_status "GitHub CLI installed"
+        else
+            print_error "Failed to install GitHub CLI"
+        fi
     fi
     
     # GitHub Copilot CLI extension
@@ -266,19 +276,24 @@ if (( $(echo "$TOTAL_RAM >= 4" | bc -l) )); then
             print_warning "Installing GitHub Desktop..."
             # Get the latest release URL dynamically
             GITHUB_DESKTOP_URL=$(curl -s https://api.github.com/repos/shiftkey/desktop/releases/latest | grep "browser_download_url.*amd64.deb" | cut -d '"' -f 4)
-            
-            if [ -n "$GITHUB_DESKTOP_URL" ]; then
-                wget -qO /tmp/GitHubDesktop-linux.deb "$GITHUB_DESKTOP_URL" || print_warning "GitHub Desktop download failed"
-                
-                if [ -f /tmp/GitHubDesktop-linux.deb ]; then
-                    sudo apt-get install -y /tmp/GitHubDesktop-linux.deb || print_warning "GitHub Desktop installation failed"
+
+            # Validate URL format
+            if [ -n "$GITHUB_DESKTOP_URL" ] && [[ "$GITHUB_DESKTOP_URL" =~ ^https://github\.com/.*/.*\.deb$ ]]; then
+                wget -qO /tmp/GitHubDesktop-linux.deb "$GITHUB_DESKTOP_URL"
+
+                if [ $? -eq 0 ] && [ -f /tmp/GitHubDesktop-linux.deb ]; then
+                    sudo apt-get install -y /tmp/GitHubDesktop-linux.deb
+                    if [ $? -eq 0 ]; then
+                        print_status "GitHub Desktop installed"
+                    else
+                        print_error "Failed to install GitHub Desktop package"
+                    fi
                     rm -f /tmp/GitHubDesktop-linux.deb
-                    print_status "GitHub Desktop installed"
                 else
-                    print_warning "GitHub Desktop download failed"
+                    print_error "Failed to download GitHub Desktop from $GITHUB_DESKTOP_URL"
                 fi
             else
-                print_warning "Could not determine GitHub Desktop download URL"
+                print_error "Invalid or missing GitHub Desktop download URL"
             fi
         fi
     fi
@@ -308,8 +323,11 @@ if (( $(echo "$TOTAL_RAM >= 4" | bc -l) )); then
         sudo mkdir -p /usr/share/debsig/keyrings/AC2D62742012EA22
         curl -sS https://downloads.1password.com/linux/keys/1password.asc | sudo gpg --dearmor --output /usr/share/debsig/keyrings/AC2D62742012EA22/debsig.gpg
         sudo apt-get update -y
-        sudo apt-get install -y 1password
-        print_status "1Password installed"
+        if sudo apt-get install -y 1password; then
+            print_status "1Password installed"
+        else
+            print_error "Failed to install 1Password"
+        fi
     fi
     
     # Arduino IDE
@@ -354,8 +372,11 @@ if (( $(echo "$TOTAL_RAM >= 4" | bc -l) )); then
     print_info "\nStep 7: Installing embedded development packages..."
     EMBED_PACKAGES="cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib"
     print_warning "Installing embedded packages: $EMBED_PACKAGES"
-    sudo apt-get install -y $EMBED_PACKAGES
-    print_status "Embedded development packages installed"
+    if sudo apt-get install -y $EMBED_PACKAGES; then
+        print_status "Embedded development packages installed"
+    else
+        print_error "Failed to install embedded development packages"
+    fi
     
     # Step 8: Set up Pico SDK
     print_info "\nStep 8: Setting up Raspberry Pi Pico SDK..."
